@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assinatura Nexu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #001949;
+      --gold: #FFD467;
+      --text: #001949;
+      --line: #d7deeb;
+      --page: #f4f7fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      padding: 32px;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 360px minmax(640px, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    section {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 22px;
+      font: 800 28px/1.15 "Plus Jakarta Sans", Inter, Arial, sans-serif;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      height: 48px;
+      border: 1px solid #c8d3e3;
+      border-radius: 6px;
+      padding: 0 12px;
+      color: var(--text);
+      font: 400 16px/1 Inter, Arial, sans-serif;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      height: 42px;
+      border: 0;
+      border-radius: 6px;
+      padding: 0 16px;
+      color: #fff;
+      background: var(--navy);
+      cursor: pointer;
+      font: 700 14px/1 Inter, Arial, sans-serif;
+    }
+
+    button.secondary {
+      background: #203660;
+    }
+
+    .preview-wrap {
+      overflow-x: auto;
+      padding-bottom: 18px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      margin-top: 18px;
+      border: 1px solid #c8d3e3;
+      border-radius: 6px;
+      padding: 14px;
+      resize: vertical;
+      color: #001949;
+      font: 13px/1.35 Consolas, "Courier New", monospace;
+    }
+
+    .hint {
+      margin: 12px 0 0;
+      color: #52627a;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 980px) {
+      body { padding: 18px; }
+      main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <h1>Assinatura Nexu</h1>
+
+      <label for="name">Nome</label>
+      <input id="name" value="Letícia Paola Barzon Oliveira">
+
+      <label for="role">Função</label>
+      <input id="role" value="PROJETOS">
+
+      <label for="phone">Telefone</label>
+      <input id="phone" value="(11) 98729-1331">
+
+      <label for="site">Site</label>
+      <input id="site" value="https://www.nexuconsultoria.com.br">
+
+      <label for="location">Localização</label>
+      <input id="location" value="São Paulo, SP">
+
+      <label for="linkedin">LinkedIn</label>
+      <input id="linkedin" value="https://www.linkedin.com/company/nexuconsultoria">
+
+      <label for="instagram">Instagram</label>
+      <input id="instagram" value="https://www.instagram.com/nexuconsultoria">
+
+      <label for="facebook">Facebook</label>
+      <input id="facebook" value="https://www.facebook.com/nexuconsultoria">
+
+      <div class="actions">
+        <button id="copyRendered" type="button">Copiar assinatura</button>
+        <button id="copyHtml" class="secondary" type="button">Copiar HTML</button>
+      </div>
+      <p class="hint">Use "Copiar assinatura" para colar no Gmail/Outlook. Use "Copiar HTML" se o sistema aceitar código HTML.</p>
+    </section>
+
+    <section>
+      <div id="signaturePreview" class="preview-wrap"></div>
+      <textarea id="htmlOutput" spellcheck="false"></textarea>
+    </section>
+  </main>
+
+  <script>
+    const fields = ["name", "role", "phone", "site", "location", "linkedin", "instagram", "facebook"];
+    let assetBase = new URL("assets/", window.location.href).href;
+
+    const $ = (id) => document.getElementById(id);
+    const value = (id) => $(id).value.trim();
+
+    function imageExists(url) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(false);
+        img.src = url + "?v=" + Date.now();
+      });
+    }
+
+    async function setAssetBase() {
+      const assetsUrl = new URL("assets/nexu-n-dourado.png", window.location.href).href;
+      assetBase = await imageExists(assetsUrl) ? new URL("assets/", window.location.href).href : new URL("./", window.location.href).href;
+      refresh();
+    }
+
+    function esc(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function emailSafeText(text) {
+      return esc(text).replace(/São/g, "S&atilde;o").replace(/são/g, "s&atilde;o");
+    }
+
+    function cleanUrl(url) {
+      if (!url) return "#";
+      if (url.startsWith("http://") || url.startsWith("https://")) return url;
+      return "https://" + url;
+    }
+
+    function signatureHtml() {
+      const name = emailSafeText(value("name"));
+      const role = emailSafeText(value("role").toUpperCase());
+      const phone = emailSafeText(value("phone"));
+      const siteText = emailSafeText(value("site").replace(/^https?:\/\//, ""));
+      const siteUrl = esc(cleanUrl(value("site")));
+      const location = emailSafeText(value("location"));
+      const mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(value("location"));
+      const phoneHref = "tel:" + value("phone").replace(/[^\d+]/g, "");
+      const whatsappHref = "https://wa.me/55" + value("phone").replace(/\D/g, "");
+      const linkedIn = esc(cleanUrl(value("linkedin")));
+      const instagram = esc(cleanUrl(value("instagram")));
+      const facebook = esc(cleanUrl(value("facebook")));
+
+      return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" height="174" style="width:600px;max-width:600px;height:174px;border-collapse:separate;border-spacing:0;border-radius:14px;overflow:hidden;background:#001949 url('${assetBase}fundo-limpo-1200x348.png') center/600px 174px no-repeat;font-family:Inter,Arial,Helvetica,sans-serif;">
+  <tr>
+    <td width="160" height="174" style="width:160px;height:174px;padding:0;vertical-align:middle;">
+      <img src="${assetBase}nexu-n-dourado.png" width="84" height="84" alt="Nexu" style="display:block;width:84px;height:84px;margin-left:46px;border:0;">
+    </td>
+    <td width="2" height="174" style="width:2px;height:174px;padding:0;vertical-align:middle;">
+      <div style="width:2px;height:102px;background:#FFD467;font-size:0;line-height:0;">&nbsp;</div>
+    </td>
+    <td width="215" height="174" style="width:215px;height:174px;padding:0;vertical-align:middle;">
+      <div style="margin-left:26px;width:190px;">
+        <div style="font-family:'Plus Jakarta Sans','Segoe UI',Arial,Helvetica,sans-serif;color:#ffffff;font-size:22px;font-weight:800;line-height:26px;letter-spacing:0;white-space:normal;text-shadow:0 1px 1px rgba(0,0,0,.28);">${name}</div>
+        <div style="height:9px;font-size:0;line-height:9px;">&nbsp;</div>
+        <div style="font-family:'Plus Jakarta Sans','Segoe UI',Arial,Helvetica,sans-serif;color:#FFD467;font-size:10px;font-weight:700;line-height:12px;letter-spacing:3px;text-transform:uppercase;">${role}</div>
+      </div>
+    </td>
+    <td width="125" height="174" style="width:125px;height:174px;padding:0;vertical-align:top;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="125" style="width:125px;border-collapse:collapse;margin-top:48px;">
+        <tr>
+          <td width="28" height="22" style="width:28px;height:22px;padding:0;vertical-align:middle;">
+            <a href="${whatsappHref}" style="text-decoration:none;border:0;"><img src="${assetBase}whatsapp.png" width="13" height="13" alt="" style="display:block;width:13px;height:13px;border:0;"></a>
+          </td>
+          <td height="22" style="height:22px;padding:0;vertical-align:middle;">
+            <a href="${phoneHref}" style="font-family:Inter,Arial,Helvetica,sans-serif;color:#ffffff;font-size:12.5px;font-weight:400;line-height:16px;text-decoration:none;white-space:nowrap;">${phone}</a>
+          </td>
+        </tr>
+        <tr>
+          <td width="28" height="22" style="width:28px;height:22px;padding:0;vertical-align:middle;">
+            <a href="${siteUrl}" style="text-decoration:none;border:0;"><img src="${assetBase}site.png" width="13" height="13" alt="" style="display:block;width:13px;height:13px;border:0;"></a>
+          </td>
+          <td height="22" style="height:22px;padding:0;vertical-align:middle;">
+            <a href="${siteUrl}" style="font-family:Inter,Arial,Helvetica,sans-serif;color:#ffffff;font-size:12.5px;font-weight:400;line-height:16px;text-decoration:none;white-space:nowrap;">${siteText}</a>
+          </td>
+        </tr>
+        <tr>
+          <td width="28" height="22" style="width:28px;height:22px;padding:0;vertical-align:middle;">
+            <a href="${mapUrl}" style="text-decoration:none;border:0;"><img src="${assetBase}localizacao.png" width="13" height="13" alt="" style="display:block;width:13px;height:13px;border:0;"></a>
+          </td>
+          <td height="22" style="height:22px;padding:0;vertical-align:middle;">
+            <a href="${mapUrl}" style="font-family:Inter,Arial,Helvetica,sans-serif;color:#ffffff;font-size:12.5px;font-weight:400;line-height:16px;text-decoration:none;white-space:nowrap;">${location}</a>
+          </td>
+        </tr>
+        <tr><td colspan="2" height="5" style="height:5px;font-size:0;line-height:5px;padding:0;">&nbsp;</td></tr>
+        <tr>
+          <td colspan="2" height="18" style="height:18px;padding:0;vertical-align:middle;">
+            <a href="${linkedIn}" style="display:inline-block;width:16px;height:16px;margin-right:19px;text-decoration:none;border:0;"><img src="${assetBase}linkedin.png" width="16" height="16" alt="LinkedIn" style="display:block;width:16px;height:16px;border:0;"></a>
+            <a href="${instagram}" style="display:inline-block;width:16px;height:16px;margin-right:19px;text-decoration:none;border:0;"><img src="${assetBase}instagram.png" width="16" height="16" alt="Instagram" style="display:block;width:16px;height:16px;border:0;"></a>
+            <a href="${facebook}" style="display:inline-block;width:16px;height:16px;text-decoration:none;border:0;"><img src="${assetBase}facebook.png" width="16" height="16" alt="Facebook" style="display:block;width:16px;height:16px;border:0;"></a>
+          </td>
+        </tr>
+      </table>
+    </td>
+    <td width="98" height="174" style="width:98px;height:174px;padding:0 18px 16px 0;vertical-align:bottom;text-align:right;">
+      <img src="${assetBase}nexu-wordmark.png" width="80" height="40" alt="Nexu Consultoria" style="display:inline-block;width:80px;height:40px;border:0;">
+    </td>
+  </tr>
+</table>`;
+    }
+
+    function refresh() {
+      const html = signatureHtml();
+      $("signaturePreview").innerHTML = html;
+      $("htmlOutput").value = html;
+    }
+
+    async function copyRendered() {
+      const html = signatureHtml();
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": new Blob([html], { type: "text/html" }),
+            "text/plain": new Blob([value("name") + "\n" + value("role") + "\n" + value("phone")], { type: "text/plain" })
+          })
+        ]);
+        alert("Assinatura copiada. Agora cole no campo de assinatura do e-mail.");
+      } catch (error) {
+        $("htmlOutput").select();
+        document.execCommand("copy");
+        alert("Copiei o HTML. Se a assinatura visual não colar, use o campo de HTML do seu serviço de e-mail.");
+      }
+    }
+
+    async function copyHtml() {
+      const html = signatureHtml();
+      $("htmlOutput").value = html;
+      $("htmlOutput").select();
+      await navigator.clipboard.writeText(html);
+      alert("HTML copiado.");
+    }
+
+    fields.forEach((id) => $(id).addEventListener("input", refresh));
+    $("copyRendered").addEventListener("click", copyRendered);
+    $("copyHtml").addEventListener("click", copyHtml);
+    setAssetBase();
+  </script>
+</body>
+</html>
